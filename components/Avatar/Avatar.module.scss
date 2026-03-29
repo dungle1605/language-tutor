@@ -1,0 +1,162 @@
+.avatarWrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.avatarSvg {
+  width: 180px;
+  height: 200px;
+  filter: drop-shadow(0 0 24px rgba(167, 85, 247, 0.5));
+  transition: filter 0.3s ease;
+}
+
+// State modifiers
+.listening .avatarSvg {
+  filter: drop-shadow(0 0 32px rgba(96, 165, 250, 0.8));
+  animation: floatListening 1.5s ease-in-out infinite;
+}
+
+.speaking .avatarSvg {
+  filter: drop-shadow(0 0 32px rgba(168, 85, 247, 0.9));
+}
+
+@keyframes floatListening {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.02); }
+}
+
+// Glow ring
+.glowRing {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -52%);
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  border: 2px solid rgba(167, 85, 247, 0.3);
+  pointer-events: none;
+  transition: all 0.3s ease;
+
+  .listening & {
+    border-color: rgba(96, 165, 250, 0.6);
+    box-shadow: 0 0 40px rgba(96, 165, 250, 0.3);
+    animation: ringPulse 1.5s ease-in-out infinite;
+  }
+
+  .speaking & {
+    border-color: rgba(168, 85, 247, 0.6);
+    box-shadow: 0 0 40px rgba(168, 85, 247, 0.4);
+  }
+}
+
+@keyframes ringPulse {
+  0%, 100% { transform: translate(-50%, -52%) scale(1); opacity: 0.6; }
+  50% { transform: translate(-50%, -52%) scale(1.08); opacity: 1; }
+}
+
+// Listening rings
+.listenRings {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -52%);
+  pointer-events: none;
+}
+
+.ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid rgba(96, 165, 250, 0.5);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  animation: ripple 2s ease-out infinite;
+
+  &:nth-child(1) { width: 220px; height: 220px; animation-delay: 0s; }
+  &:nth-child(2) { width: 260px; height: 260px; animation-delay: 0.5s; }
+  &:nth-child(3) { width: 300px; height: 300px; animation-delay: 1s; }
+}
+
+@keyframes ripple {
+  0% { transform: translate(-50%, -50%) scale(0.8); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
+}
+
+// Equalizer bars for speaking
+.equalizer {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 28px;
+}
+
+.bar {
+  width: 4px;
+  background: linear-gradient(to top, #7c3aed, #c084fc);
+  border-radius: 2px;
+  animation: equalize 0.6s ease-in-out infinite alternate;
+
+  &:nth-child(1) { height: 12px; animation-duration: 0.5s; }
+  &:nth-child(2) { height: 20px; animation-duration: 0.7s; }
+  &:nth-child(3) { height: 28px; animation-duration: 0.4s; }
+  &:nth-child(4) { height: 20px; animation-duration: 0.8s; }
+  &:nth-child(5) { height: 12px; animation-duration: 0.6s; }
+}
+
+@keyframes equalize {
+  from { transform: scaleY(0.4); }
+  to { transform: scaleY(1); }
+}
+
+// State label
+.stateLabel {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+
+  .listening & {
+    color: rgba(147, 197, 253, 0.9);
+    border-color: rgba(147, 197, 253, 0.3);
+  }
+
+  .speaking & {
+    color: rgba(216, 180, 254, 0.9);
+    border-color: rgba(216, 180, 254, 0.3);
+  }
+}
+
+// Animate mouth for speaking
+.speaking .mouth ellipse {
+  animation: mouthOpen 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes mouthOpen {
+  from { ry: 6; }
+  to { ry: 12; }
+}
+
+// Animate eyes for listening
+.listening .eyes ellipse {
+  animation: blink 3s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 90%, 100% { ry: 9; }
+  95% { ry: 1; }
+}

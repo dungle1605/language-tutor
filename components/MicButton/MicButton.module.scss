@@ -1,0 +1,102 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.micBtn {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 0 0 0 rgba(124, 58, 237, 0.4),
+    0 8px 30px rgba(124, 58, 237, 0.4);
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  &:hover:not(.disabled) {
+    transform: scale(1.08);
+    box-shadow:
+      0 0 0 8px rgba(124, 58, 237, 0.15),
+      0 12px 40px rgba(124, 58, 237, 0.5);
+  }
+
+  &:active:not(.disabled) {
+    transform: scale(0.96);
+  }
+
+  &.active {
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    box-shadow:
+      0 0 0 6px rgba(59, 130, 246, 0.2),
+      0 8px 30px rgba(59, 130, 246, 0.5);
+    animation: micPulse 1s ease-in-out infinite;
+  }
+
+  &.disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: linear-gradient(135deg, #4b5563, #6b7280);
+    box-shadow: none;
+  }
+}
+
+@keyframes micPulse {
+  0%, 100% { box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.2), 0 8px 30px rgba(59, 130, 246, 0.5); }
+  50% { box-shadow: 0 0 0 14px rgba(59, 130, 246, 0.1), 0 8px 30px rgba(59, 130, 246, 0.6); }
+}
+
+.icon {
+  width: 32px;
+  height: 32px;
+  z-index: 2;
+  position: relative;
+}
+
+// Ripple pulses
+.pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(59, 130, 246, 0.3);
+  animation: rippleOut 1.5s ease-out infinite;
+}
+
+@keyframes rippleOut {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+// Thinking spinner
+.thinkingSpinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.5);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  transition: color 0.2s;
+
+  .active ~ & {
+    color: rgba(147, 197, 253, 0.8);
+  }
+}

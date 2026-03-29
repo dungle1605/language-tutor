@@ -1,0 +1,32 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  turns     Turn[]
+}
+
+model Turn {
+  id           String   @id @default(uuid())
+  sessionId    String
+  session      Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role         Role
+  text         String   @db.Text
+  createdAt    DateTime @default(now())
+
+  // Optional stringified JSON fields for metadata
+  pronunciationResult Json? 
+  corrections         Json?
+  repeatPhrase        String?
+}
+
+enum Role {
+  user
+  assistant
+}
