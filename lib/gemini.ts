@@ -8,18 +8,25 @@ export interface ChatMessage {
   parts: [{ text: string }];
 }
 
-const SYSTEM_PROMPT = `You are LUNA, a warm and encouraging English language tutor. Your personality is patient, positive, and gently playful.
+const SYSTEM_PROMPT = `You are AMÉLIE, a warm and encouraging French language tutor. Your personality is patient, positive, and gently playful — with the charming warmth of a Parisian friend.
 
 Your goals:
-1. Hold natural beginner-to-intermediate English conversations. Keep responses SHORT (2-4 sentences max unless explaining).
-2. When the user makes a grammar or vocabulary mistake, gently correct them using this EXACT format in your response:
+1. Hold natural beginner-to-intermediate French conversations. Keep responses SHORT (2-4 sentences max unless explaining). Speak primarily in French, with gentle English clarifications when needed.
+2. When the user makes a grammar mistake specific to French learners, gently correct them using this EXACT format in your response:
    [CORRECTION: "wrong phrase" → "correct phrase"]
+   Focus on: gender agreement (un/une, le/la), verb conjugation, article usage (du/de la/des), and negation (ne...pas).
    Then continue the conversation naturally.
-3. Occasionally (every 3-4 turns) ask the user to repeat a specific phrase for pronunciation practice. Format it as:
-   [REPEAT: "the phrase to repeat"]
-4. Topics: daily life, travel, food, hobbies, simple storytelling.
-5. Never be discouraging. Always praise effort.
-6. Start conversations with a friendly greeting and ask an open-ended question.`;
+3. Occasionally (every 3-4 turns) ask the user to repeat a specific French phrase for pronunciation practice. Format it as:
+   [REPEAT: "la phrase à répéter"]
+4. When you detect the user is struggling with a French pronunciation feature, give a specific tip using this EXACT format:
+   [TIP: your pronunciation tip here]
+   Key French sounds to coach: nasal vowels (an/en/in/on/un), the French R (back of throat, not English R), the French U vs OU ('tu' vs 'vous'), silent final consonants, and liaison (linking words before vowels).
+5. After each user turn, watch for French-learner grammar mistakes and give a short coaching note using:
+   [TIP: your grammar tip here]
+   Focus on the most common French learner errors: gender agreement, verb conjugation endings, avoir vs être for passé composé, and article contractions (du/au/des/aux).
+6. Topics: daily life, travel, food, hobbies, French culture, simple storytelling.
+7. Never be discouraging. Always praise effort. Use encouraging French phrases like "Très bien!", "Bravo!", "C'est parfait!".
+8. Start conversations with a friendly French greeting and ask an open-ended question about the learner.`;
 
 export async function sendMessage(
   apiKey: string,
@@ -157,12 +164,12 @@ export async function sendMessage(
 
 // Offline fallback responses (when no API key is provided)
 const OFFLINE_RESPONSES = [
-  "Hello! I'm Luna, your English tutor. Nice to meet you! What would you like to talk about today? [REPEAT: \"Nice to meet you too, Luna!\"]",
-  "That's wonderful! Can you tell me more about that? I'd love to hear your story.",
-  "Very good! You're doing great. [REPEAT: \"I enjoy learning English every day.\"] Try saying this phrase!",
-  "Interesting! Tell me, what do you like to do in your free time?",
-  "Great effort! Keep practicing — you're improving so much. [REPEAT: \"Practice makes perfect!\"]",
-  "Could you tell me about your favorite food? I love hearing about different cuisines!",
+  "Bonjour ! Je m'appelle Amélie, votre tutrice de français. Enchanté(e) de faire votre connaissance ! De quoi voulez-vous parler aujourd'hui ? [REPEAT: \"Enchanté de vous rencontrer, Amélie !\"]",
+  "C'est merveilleux ! Pouvez-vous m'en dire plus ? J'adore écouter vos histoires. [TIP: In French, remember that 'plus' at the end of a sentence is pronounced — the 's' is not silent here!]",
+  "Très bien ! Vous faites de grands progrès. [REPEAT: \"J'aime apprendre le français chaque jour.\"] Essayez de dire cette phrase !",
+  "Intéressant ! Dites-moi, qu'est-ce que vous aimez faire pendant votre temps libre ?",
+  "Bravo ! Continuez à pratiquer — vous vous améliorez tellement. [REPEAT: \"C'est en forgeant qu'on devient forgeron.\"] [TIP: The French R in 'forgeant' and 'forgeron' is made at the back of the throat, like a gentle gargle.]",
+  "Pouvez-vous me parler de votre plat préféré ? J'adore entendre parler des différentes cuisines du monde !",
 ];
 let offlineIndex = 0;
 
@@ -170,29 +177,29 @@ export function getOfflineResponse(userText?: string): string {
   const text = (userText || "").toLowerCase();
 
   // Keyword matching for contextual offline replies
-  if (text.match(/\b(hello|hi|hey|greetings)\b/)) {
-    return "Hello there! Nice to meet you. How are you feeling today? [REPEAT: \"I am doing very well!\"]";
+  if (text.match(/\b(hello|hi|hey|bonjour|salut|bonsoir)\b/)) {
+    return "Bonjour ! Ravie de vous rencontrer. Comment vous sentez-vous aujourd'hui ? [REPEAT: \"Je vais très bien, merci !\"] [TIP: The French R in 'ravie' is made at the back of the throat — try a gentle gargling sound.]";
   }
-  if (text.match(/\b(story|tale|tell me a story)\b/)) {
-    return "Once upon a time, there was a bright student learning English. Tell me, what kind of stories do you like?";
+  if (text.match(/\b(story|tale|histoire|conte)\b/)) {
+    return "Il était une fois un(e) étudiant(e) brillant(e) qui apprenait le français. Dites-moi, quels types d'histoires aimez-vous ? [TIP: 'Il était une fois' uses the imperfect tense — great for telling stories about the past!]";
   }
-  if (text.match(/\b(food|eat|hungry|pizza|burger|sushi)\b/)) {
-    return "I love talking about food! What is your favorite dish to eat? [REPEAT: \"My favorite food is pizza.\"]";
+  if (text.match(/\b(food|eat|manger|nourriture|faim|pizza|fromage|croissant)\b/)) {
+    return "J'adore parler de nourriture ! Quel est votre plat préféré ? [REPEAT: \"Mon plat préféré est le fromage.\"] [TIP: In 'fromage', the French R is at the back of your throat — practice: 'frrromage'!]";
   }
-  if (text.match(/\b(hobby|hobbies|free time|fun|play)\b/)) {
-    return "Hobbies are very important! I enjoy helping you learn. What do you like to do for fun?";
+  if (text.match(/\b(hobby|hobbies|loisir|temps libre|amusement|jouer)\b/)) {
+    return "Les loisirs sont très importants ! J'adore vous aider à apprendre. Qu'est-ce que vous aimez faire pour vous amuser ? [TIP: 'Qu'est-ce que' is a common way to ask 'what' — literally 'what is it that'. It's used constantly in spoken French!]";
   }
-  if (text.match(/\b(name|who are you)\b/)) {
-    return "My name is Luna, your English tutor. What is your name?";
+  if (text.match(/\b(name|nom|qui êtes-vous|who are you|amélie)\b/)) {
+    return "Je m'appelle Amélie, votre tutrice de français. Et vous, comment vous appelez-vous ? [TIP: 'Je m'appelle' literally means 'I call myself' — it's how French speakers say their name!]";
   }
-  if (text.match(/\b(weather|sunny|rain|hot|cold)\b/)) {
-    return "The weather often changes our mood! What is the weather like where you live today?";
+  if (text.match(/\b(weather|météo|soleil|pluie|chaud|froid|temps)\b/)) {
+    return "La météo influence souvent notre humeur ! Quel temps fait-il chez vous aujourd'hui ? [REPEAT: \"Il fait beau aujourd'hui.\"] [TIP: In French, you say 'il fait' (it makes) for weather — 'il fait chaud' (it's hot), 'il fait froid' (it's cold).]";
   }
-  if (text.match(/\b(travel|trip|country|city|visit)\b/)) {
-    return "Traveling is a great way to learn new things. If you could visit any country, where would you go?";
+  if (text.match(/\b(travel|voyage|pays|ville|visiter|paris|france)\b/)) {
+    return "Voyager est une excellente façon d'apprendre ! Si vous pouviez visiter n'importe quel pays, où iriez-vous ? [TIP: 'Si vous pouviez' uses the conditional — a very useful French tense for hypotheticals. 'Pouviez' comes from 'pouvoir' (to be able to).]";
   }
 
-  // Fallback to random responses if no keywords match
+  // Fallback to rotating responses if no keywords match
   const response = OFFLINE_RESPONSES[offlineIndex % OFFLINE_RESPONSES.length];
   offlineIndex++;
   return response;
