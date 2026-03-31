@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useRef } from 'react';
-import { getOfflineResponse, ChatMessage } from '@/lib/gemini';
+import { getOfflineResponse, ChatMessage, TutorType } from '@/lib/gemini';
 import { parseCorrections, updateStats, VocabStats, VocabCorrection } from '@/lib/vocabulary';
 import { assessPronunciation, PronunciationResult } from '@/lib/pronunciation';
 import { createSession, saveTurn } from '@/app/actions';
@@ -18,10 +18,11 @@ export interface ConversationTurn {
 
 interface UseConversationOptions {
   apiKey: string;
+  tutor: TutorType;
   onSpeak: (text: string) => Promise<void>;
 }
 
-export function useConversation({ apiKey, onSpeak }: UseConversationOptions) {
+export function useConversation({ apiKey, tutor, onSpeak }: UseConversationOptions) {
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
   const [vocabStats, setVocabStats] = useState<VocabStats>({ totalWords: 0, corrections: [], sessionScore: 100 });
   const [isThinking, setIsThinking] = useState(false);
@@ -74,9 +75,9 @@ export function useConversation({ apiKey, onSpeak }: UseConversationOptions) {
         let rawResponse: string;
 
         if (apiKey.trim()) {
-          rawResponse = await generateTutorResponse(apiKey, historyRef.current, transcript);
+          rawResponse = await generateTutorResponse(apiKey, historyRef.current, transcript, tutor);
         } else {
-          rawResponse = getOfflineResponse(transcript);
+          rawResponse = getOfflineResponse(transcript, tutor);
         }
 
         // Parse structured markers
@@ -124,7 +125,7 @@ export function useConversation({ apiKey, onSpeak }: UseConversationOptions) {
         setIsThinking(false);
       }
     },
-    [apiKey, currentRepeatPhrase, onSpeak]
+    [apiKey, tutor, currentRepeatPhrase, onSpeak]
   );
 
   const startConversation = useCallback(async () => {
@@ -132,8 +133,9 @@ export function useConversation({ apiKey, onSpeak }: UseConversationOptions) {
       const sid = await createSession();
       sessionIdRef.current = sid;
 
-      const greeting =
-        "Bonjour ! Je suis Luna, votre professeur de français. Je suis ravie de vous rencontrer aujourd'hui ! 😊 Comment vous appelez-vous, et comment allez-vous aujourd'hui ?";
+      const greeting = tutor === 'fr'
+        ? "Bonjour ! Je m'appelle Amélie, votre tutrice de français. Je suis ravie de vous rencontrer ! 😊 Comment vous appelez-vous, et comment vous sentez-vous aujourd'hui ?"
+        : "Hello! I'm Luna, your English tutor. I'm so happy to meet you today! 😊 What's your name, and how are you feeling today?";
       const turn: ConversationTurn = {
         id: crypto.randomUUID(),
         role: 'assistant',
@@ -154,7 +156,7 @@ export function useConversation({ apiKey, onSpeak }: UseConversationOptions) {
       console.error('Failed to start conversation:', err);
       setError('Could not connect to the database to start a session.');
     }
-  }, [onSpeak]);
+  }, [onSpeak, tutor]);
 
   const resetConversation = useCallback(() => {
     setTurns([]);

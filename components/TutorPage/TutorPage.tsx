@@ -8,30 +8,39 @@ import ChatPanel from '@/components/ChatPanel/ChatPanel';
 import ScorePanel from '@/components/ScorePanel/ScorePanel';
 import { useSpeech, AvatarState } from '@/hooks/useSpeech';
 import { useConversation } from '@/hooks/useConversation';
+import type { TutorType } from '@/lib/gemini';
 
 interface TutorPageProps {
   apiKey: string;
+  tutor: TutorType;
   onChangeKey: () => void;
+  onChangeTutor: () => void;
 }
 
-export default function TutorPage({ apiKey, onChangeKey }: TutorPageProps) {
+const TUTOR_CONFIG: Record<TutorType, { name: string; icon: string; lang: string; badge: string }> = {
+  en: { name: 'Luna', icon: '🌙', lang: 'en-US', badge: 'English Tutor' },
+  fr: { name: 'Amélie', icon: '🥐', lang: 'fr-FR', badge: 'French Tutor' },
+};
+
+export default function TutorPage({ apiKey, tutor, onChangeKey, onChangeTutor }: TutorPageProps) {
   const [avatarState, setAvatarState] = useState<AvatarState>('idle');
   const [lastPronScore, setLastPronScore] = useState<number | null>(null);
   const [started, setStarted] = useState(false);
   const speechRef = useRef<ReturnType<typeof useSpeech> | null>(null);
+  const config = TUTOR_CONFIG[tutor];
 
   const handleAvatarState = useCallback((state: AvatarState) => {
     setAvatarState(state);
   }, []);
 
-  const speech = useSpeech({ lang: 'fr-FR', onAvatarState: handleAvatarState });
+  const speech = useSpeech({ lang: config.lang, onAvatarState: handleAvatarState });
   speechRef.current = speech;
 
   const handleSpeak = useCallback(async (text: string) => {
-    await speechRef.current?.speak(text);
-  }, []);
+    await speechRef.current?.speak(text, config.lang);
+  }, [config.lang]);
 
-  const conv = useConversation({ apiKey, onSpeak: handleSpeak });
+  const conv = useConversation({ apiKey, tutor, onSpeak: handleSpeak });
 
   const handleStart = async () => {
     setStarted(true);
@@ -74,9 +83,9 @@ export default function TutorPage({ apiKey, onChangeKey }: TutorPageProps) {
       {/* Header */}
       <header className={styles.header}>
         <div className={styles.logo}>
-          <span className={styles.logoIcon}>🌙</span>
-          <span>Luna</span>
-          <span className={styles.logoBadge}>French Tutor</span>
+          <span className={styles.logoIcon}>{config.icon}</span>
+          <span>{config.name}</span>
+          <span className={styles.logoBadge}>{config.badge}</span>
         </div>
         <div className={styles.headerActions}>
           {started && (
@@ -84,6 +93,9 @@ export default function TutorPage({ apiKey, onChangeKey }: TutorPageProps) {
               ↺ Reset
             </button>
           )}
+          <button className={styles.keyBtn} onClick={onChangeTutor} title="Switch tutor">
+            🌐 Switch Tutor
+          </button>
           <button className={styles.keyBtn} onClick={onChangeKey} title="Change API key">
             🔑 API Key
           </button>
