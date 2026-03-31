@@ -93,8 +93,8 @@ export function useSpeech({ lang = 'en-US', onAvatarState }: UseSpeechOptions = 
         // Pick a female voice if available
         const voices = window.speechSynthesis.getVoices();
         const preferred = voices.find(
-          (v) => v.lang.startsWith('en') && v.name.toLowerCase().includes('female')
-        ) || voices.find((v) => v.lang.startsWith('en'));
+          (v) => v.lang.startsWith('fr') && v.name.toLowerCase().includes('female')
+        ) || voices.find((v) => v.lang.startsWith('fr'));
         if (preferred) utterance.voice = preferred;
 
         utterance.onstart = () => {

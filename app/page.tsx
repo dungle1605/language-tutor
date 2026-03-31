@@ -59,7 +59,7 @@ export default function HomePage() {
           <div className={styles.welcomeIcon}>🌙</div>
           <h1 className={styles.welcomeTitle}>Meet Luna</h1>
           <p className={styles.welcomeSubtitle}>
-            Your AI-powered English tutor who listens, speaks, and helps you improve — one conversation at a time.
+            Your AI-powered French tutor who listens, speaks, and helps you improve — one conversation at a time.
           </p>
 
           <div className={styles.features}>

@@ -133,7 +133,7 @@ export function useConversation({ apiKey, onSpeak }: UseConversationOptions) {
       sessionIdRef.current = sid;
 
       const greeting =
-        "Hello! I'm Luna, your English tutor. I'm so happy to meet you today! 😊 What's your name, and how are you feeling today?";
+        "Bonjour ! Je suis Luna, votre professeur de français. Je suis ravie de vous rencontrer aujourd'hui ! 😊 Comment vous appelez-vous, et comment allez-vous aujourd'hui ?";
       const turn: ConversationTurn = {
         id: crypto.randomUUID(),
         role: 'assistant',

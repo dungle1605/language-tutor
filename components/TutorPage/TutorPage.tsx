@@ -24,7 +24,7 @@ export default function TutorPage({ apiKey, onChangeKey }: TutorPageProps) {
     setAvatarState(state);
   }, []);
 
-  const speech = useSpeech({ lang: 'en-US', onAvatarState: handleAvatarState });
+  const speech = useSpeech({ lang: 'fr-FR', onAvatarState: handleAvatarState });
   speechRef.current = speech;
 
   const handleSpeak = useCallback(async (text: string) => {
@@ -76,7 +76,7 @@ export default function TutorPage({ apiKey, onChangeKey }: TutorPageProps) {
         <div className={styles.logo}>
           <span className={styles.logoIcon}>🌙</span>
           <span>Luna</span>
-          <span className={styles.logoBadge}>English Tutor</span>
+          <span className={styles.logoBadge}>French Tutor</span>
         </div>
         <div className={styles.headerActions}>
           {started && (
