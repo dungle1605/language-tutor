@@ -37,3 +37,16 @@ export async function saveTurn(data: {
     console.error('Failed to save turn to DB:', error);
   }
 }
+
+export async function getSessionTurns(sessionId: string) {
+  try {
+    const turns = await prisma.turn.findMany({
+      where: { sessionId },
+      orderBy: { createdAt: 'asc' },
+    });
+    return turns;
+  } catch (error) {
+    console.error('Failed to fetch session turns:', error);
+    return [];
+  }
+}

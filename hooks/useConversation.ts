@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { getOfflineResponse, ChatMessage, TutorType } from '@/lib/gemini';
 import { parseCorrections, updateStats, VocabStats, VocabCorrection } from '@/lib/vocabulary';
 import { assessPronunciation, PronunciationResult } from '@/lib/pronunciation';
-import { createSession, saveTurn } from '@/app/actions';
+import { createSession, saveTurn, getSessionTurns } from '@/app/actions';
 import { generateTutorResponse } from '@/app/ai-action';
 
 export interface ConversationTurn {
@@ -21,6 +21,8 @@ interface UseConversationOptions {
   tutor: TutorType;
   onSpeak: (text: string) => Promise<void>;
 }
+
+const SESSION_KEY = 'language_tutor_session';
 
 export function useConversation({ apiKey, tutor, onSpeak }: UseConversationOptions) {
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
@@ -84,9 +86,17 @@ export function useConversation({ apiKey, tutor, onSpeak }: UseConversationOptio
         const corrections = parseCorrections(rawResponse);
         const repeatPhrase = extractRepeatPhrase(rawResponse);
         const displayText = cleanDisplayText(rawResponse);
-        const stats = updateStats(corrections);
-
-        setVocabStats(stats);
+        
+        // Ensure stats persist previous corrections too
+        setVocabStats(prev => {
+           const newStats = updateStats(corrections);
+           return {
+             ...newStats,
+             totalWords: prev.totalWords + newStats.totalWords, // rough approximation or just let updateStats handle
+             corrections: [...prev.corrections, ...newStats.corrections]
+           };
+        });
+        
         if (repeatPhrase) setCurrentRepeatPhrase(repeatPhrase);
         else setCurrentRepeatPhrase(null);
 
@@ -130,8 +140,61 @@ export function useConversation({ apiKey, tutor, onSpeak }: UseConversationOptio
 
   const startConversation = useCallback(async () => {
     try {
+      const existingSid = localStorage.getItem(SESSION_KEY);
+      
+      if (existingSid) {
+        const existingTurns = await getSessionTurns(existingSid);
+        
+        if (existingTurns && existingTurns.length > 0) {
+          sessionIdRef.current = existingSid;
+          
+          const loadedTurns: ConversationTurn[] = existingTurns.map(t => ({
+            id: t.id,
+            role: t.role,
+            text: t.text,
+            pronunciationResult: t.pronunciationResult as any,
+            corrections: t.corrections as any,
+            repeatPhrase: t.repeatPhrase || undefined,
+          }));
+          
+          setTurns(loadedTurns);
+          
+          // Reconstruct historyRef and vocabStats
+          const newHistory: ChatMessage[] = [];
+          let loadedCorrections: VocabCorrection[] = [];
+          
+          for (const t of loadedTurns) {
+             // For the API history, we just reconstruct the basic text. 
+             // The model originally replied with markers, but we only have clean text in DB. 
+             // That's usually fine for context.
+             if (t.role === 'user') {
+               newHistory.push({ role: 'user', parts: [{ text: t.text }] });
+             } else {
+               newHistory.push({ role: 'model', parts: [{ text: t.text }] });
+               if (t.corrections) {
+                 loadedCorrections = [...loadedCorrections, ...t.corrections];
+               }
+             }
+          }
+          
+          historyRef.current = newHistory;
+          
+          if (loadedCorrections.length > 0) {
+             setVocabStats({
+               totalWords: 0, // approximation
+               corrections: loadedCorrections,
+               sessionScore: Math.max(0, 100 - (loadedCorrections.length * 5))
+             });
+          }
+          
+          return; // Session successfully loaded
+        }
+      }
+
+      // If no session exists or it was empty, create new
       const sid = await createSession();
       sessionIdRef.current = sid;
+      localStorage.setItem(SESSION_KEY, sid);
 
       const greeting = tutor === 'fr'
         ? "Bonjour ! Je m'appelle Amélie, votre tutrice de français. Je suis ravie de vous rencontrer ! 😊 Comment vous appelez-vous, et comment vous sentez-vous aujourd'hui ?"
@@ -159,6 +222,7 @@ export function useConversation({ apiKey, tutor, onSpeak }: UseConversationOptio
   }, [onSpeak, tutor]);
 
   const resetConversation = useCallback(() => {
+    localStorage.removeItem(SESSION_KEY);
     setTurns([]);
     historyRef.current = [];
     sessionIdRef.current = null;

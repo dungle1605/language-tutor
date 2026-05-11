@@ -11,19 +11,25 @@ interface MicButtonProps {
 }
 
 export default function MicButton({ isListening, isThinking, isSpeaking, onClick }: MicButtonProps) {
-  const disabled = isThinking || isSpeaking;
+  // Allow clicking when speaking to interrupt!
+  const disabled = isThinking;
 
   return (
     <div className={styles.container}>
       <button
-        className={`${styles.micBtn} ${isListening ? styles.active : ''} ${disabled ? styles.disabled : ''}`}
+        className={`${styles.micBtn} ${isListening ? styles.active : ''} ${disabled ? styles.disabled : ''} ${isSpeaking ? styles.speaking : ''}`}
         onClick={onClick}
         disabled={disabled}
-        aria-label={isListening ? 'Stop listening' : 'Start speaking'}
-        title={disabled ? (isSpeaking ? 'Wait for Luna to finish speaking' : 'Processing...') : 'Click to speak'}
+        aria-label={isListening ? 'Stop listening' : isSpeaking ? 'Interrupt tutor' : 'Start speaking'}
+        title={disabled ? 'Processing...' : isSpeaking ? 'Click to interrupt and speak' : 'Click to speak'}
       >
         {isThinking ? (
           <span className={styles.thinkingSpinner} />
+        ) : isSpeaking ? (
+          // Use a stop icon when speaking to indicate interruption
+          <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" className={styles.icon}>
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+          </svg>
         ) : (
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className={styles.icon}>
             <rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor" />
@@ -49,7 +55,7 @@ export default function MicButton({ isListening, isThinking, isSpeaking, onClick
         {isListening
           ? 'Listening — click again to stop'
           : isSpeaking
-          ? 'Luna is speaking...'
+          ? 'Tutor is speaking... Click to interrupt'
           : isThinking
           ? 'Thinking...'
           : 'Click to speak'}

@@ -48,10 +48,19 @@ export default function TutorPage({ apiKey, tutor, onChangeKey, onChangeTutor }:
   };
 
   const handleMicClick = async () => {
+    // 1. If currently speaking, interrupt it
+    if (speech.isSpeaking) {
+      speech.cancelSpeaking();
+      // Optionally start listening right away after interrupting
+    }
+
+    // 2. If already listening, stop
     if (speech.isListening) {
       speech.stopListening();
       return;
     }
+
+    // 3. Start listening
     try {
       const transcript = await speech.startListening();
       if (transcript.trim()) {

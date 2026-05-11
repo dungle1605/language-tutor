@@ -12,18 +12,30 @@ services:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tutor_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   whisper:
-    image: onerahmet/openai-whisper-asr-webservice:latest
+    image: onerahmet/openai-whisper-asr-webservice:latest-gpu
     container_name: language_tutor_whisper
     ports:
       - "9000:9000"
     environment:
-      - ASR_MODEL=base
-      - ASR_ENGINE=openai_whisper
+      - ASR_MODEL=large-v3
+      - ASR_ENGINE=faster_whisper
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
 
   python-backend:
-    build: 
+    build:
       context: ./python-backend
     container_name: language_tutor_python
     ports:
@@ -31,7 +43,7 @@ services:
     restart: unless-stopped
 
   frontend:
-    build: 
+    build:
       context: .
     container_name: language_tutor_frontend
     ports:
@@ -39,10 +51,15 @@ services:
     environment:
       - DATABASE_URL=postgresql://postgres:password@db:5432/tutor_db?schema=public
       - PYTHON_API_URL=http://python-backend:8000/api/chat
+      - WHISPER_URL=http://whisper:9000
     depends_on:
-      - db
-      - python-backend
-      - whisper
+      db:
+        condition: service_healthy
+      python-backend:
+        condition: service_started
+      whisper:
+        condition: service_started
+    entrypoint: ["/bin/sh", "-c", "npx prisma db push && npm run start"]
     restart: unless-stopped
 
 volumes:

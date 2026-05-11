@@ -12,74 +12,76 @@ interface UseSpeechOptions {
 export function useSpeech({ lang = 'en-US', onAvatarState }: UseSpeechOptions = {}) {
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const resolveRef = useRef<((value: string) => void) | null>(null);
+  const rejectRef = useRef<((reason?: any) => void) | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
   const startListening = useCallback((): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-        reject(new Error('Speech recognition not supported in this browser. Please use Chrome.'));
-        return;
+    return new Promise(async (resolve, reject) => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mediaRecorder = new MediaRecorder(stream);
+        mediaRecorderRef.current = mediaRecorder;
+        audioChunksRef.current = [];
+        resolveRef.current = resolve;
+        rejectRef.current = reject;
+
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            audioChunksRef.current.push(event.data);
+          }
+        };
+
+        mediaRecorder.onstop = async () => {
+          setIsListening(false);
+          onAvatarState?.('idle');
+          
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          
+          // Stop all microphone tracks to release the mic
+          stream.getTracks().forEach(track => track.stop());
+
+          if (audioChunksRef.current.length === 0) {
+            resolve('');
+            return;
+          }
+
+          try {
+            const formData = new FormData();
+            formData.append('audio_file', audioBlob, 'audio.webm');
+
+            const res = await fetch('/api/transcribe', {
+              method: 'POST',
+              body: formData,
+            });
+
+            if (!res.ok) {
+              throw new Error(`Transcription failed: ${res.status}`);
+            }
+
+            const data = await res.json();
+            resolve(data.text ? data.text.trim() : '');
+          } catch (err) {
+            reject(err);
+          }
+        };
+
+        mediaRecorder.start();
+        setIsListening(true);
+        onAvatarState?.('listening');
+
+      } catch (err) {
+        reject(new Error('Microphone access denied or not available.'));
       }
-
-      const SpeechRecognitionAPI =
-        (window as typeof window & { SpeechRecognition?: typeof SpeechRecognition; webkitSpeechRecognition?: typeof SpeechRecognition })
-          .SpeechRecognition ||
-        (window as typeof window & { webkitSpeechRecognition?: typeof SpeechRecognition }).webkitSpeechRecognition;
-
-      const recognition = new SpeechRecognitionAPI();
-      recognition.lang = lang;
-      recognition.continuous = true;
-      recognition.interimResults = true;
-
-      let finalTranscript = '';
-      let silenceTimer: NodeJS.Timeout | null = null;
-      const SILENCE_DURATION = 3000;
-
-      const resetSilenceTimer = () => {
-        if (silenceTimer) clearTimeout(silenceTimer);
-        silenceTimer = setTimeout(() => {
-          recognition.stop();
-        }, SILENCE_DURATION);
-      };
-
-      recognitionRef.current = recognition;
-      setIsListening(true);
-      onAvatarState?.('listening');
-
-      recognition.onresult = (event: SpeechRecognitionEvent) => {
-        let currentTranscript = '';
-        for (let i = 0; i < event.results.length; i++) {
-          currentTranscript += event.results[i][0].transcript;
-        }
-        finalTranscript = currentTranscript;
-        
-        // Reset timer on every word recognized
-        resetSilenceTimer();
-      };
-
-      recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
-        if (silenceTimer) clearTimeout(silenceTimer);
-        setIsListening(false);
-        onAvatarState?.('idle');
-        reject(new Error(`Speech recognition error: ${event.error}`));
-      };
-
-      recognition.onend = () => {
-        if (silenceTimer) clearTimeout(silenceTimer);
-        setIsListening(false);
-        onAvatarState?.('idle');
-        resolve(finalTranscript.trim());
-      };
-
-      recognition.start();
     });
-  }, [lang, onAvatarState]);
+  }, [onAvatarState]);
 
   const stopListening = useCallback(() => {
-    recognitionRef.current?.stop();
-    setIsListening(false);
-    onAvatarState?.('idle');
-  }, [onAvatarState]);
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    }
+  }, []);
 
   const speak = useCallback(
     (text: string, voiceLang = lang): Promise<void> => {
@@ -90,7 +92,6 @@ export function useSpeech({ lang = 'en-US', onAvatarState }: UseSpeechOptions = 
         utterance.rate = 0.9;
         utterance.pitch = 1.1;
 
-        // Pick a female voice if available
         const voices = window.speechSynthesis.getVoices();
         const preferred = voices.find(
           (v) => v.lang.startsWith('fr') && v.name.toLowerCase().includes('female')
